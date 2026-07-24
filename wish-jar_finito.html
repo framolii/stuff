@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Il barattolo dei desideri</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;1,9..144,500;1,9..144,600&family=Work+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink: #171B26;
+    --ink-2: #1F2532;
+    --glass: #4A6670;
+    --glass-light: #7C97A0;
+    --glass-dark: #33474F;
+    --parchment: #F1E6CB;
+    --parchment-2: #E7D9B6;
+    --gold: #C9A227;
+    --gold-soft: #D9BA5E;
+    --coral: #E1572C;
+    --text-light: #F5F1E6;
+    --text-dim: #A9AFC0;
+    --text-dark: #20241C;
+  }
+
+  *{ box-sizing: border-box; }
+
+  html,body{
+    margin:0;
+    padding:0;
+    background: transparent;
+    color: var(--text-light);
+    font-family: 'Work Sans', sans-serif;
+  }
+
+  .stage{
+    min-height: 100%;
+    width: 100%;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    padding: 40px 20px 32px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .bg{
+    position:absolute;
+    inset:0;
+    background:
+      radial-gradient(ellipse at 50% 0%, var(--ink-2), var(--ink) 65%);
+    z-index:-2;
+  }
+
+  .stars{
+    position:absolute;
+    inset:0;
+    z-index:-1;
+    opacity:.5;
+    background-image:
+      radial-gradient(1.5px 1.5px at 20% 30%, var(--text-dim), transparent),
+      radial-gradient(1px 1px at 70% 15%, var(--text-dim), transparent),
+      radial-gradient(1px 1px at 85% 60%, var(--text-dim), transparent),
+      radial-gradient(1.5px 1.5px at 40% 75%, var(--text-dim), transparent),
+      radial-gradient(1px 1px at 10% 85%, var(--text-dim), transparent);
+  }
+
+  header{
+    text-align:center;
+    margin-bottom: 6px;
+    max-width: 480px;
+  }
+
+  h1{
+    font-family:'Fraunces', serif;
+    font-style: italic;
+    font-weight: 500;
+    font-size: clamp(26px, 5vw, 34px);
+    letter-spacing: 0.2px;
+    margin: 0 0 6px;
+    color: var(--text-light);
+  }
+
+  .subtitle{
+    font-size: 14px;
+    color: var(--text-dim);
+    margin: 0;
+    letter-spacing: 0.2px;
+  }
+
+  .jar-wrap{
+    position: relative;
+    margin: 28px 0 10px;
+    cursor: pointer;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .jar-wrap:focus-visible svg{
+    outline: 2px solid var(--gold-soft);
+    outline-offset: 6px;
+    border-radius: 12px;
+  }
+
+  .jar-wrap svg{
+    display:block;
+    width: 210px;
+    height: auto;
+    filter: drop-shadow(0 18px 30px rgba(0,0,0,.45));
+    transition: transform .15s ease;
+  }
+
+  .jar-wrap:hover svg{ transform: translateY(-2px); }
+  .jar-wrap.disabled{ cursor: default; pointer-events: none; opacity: .55; }
+
+  .lid-group{
+    transform-origin: 105px 46px;
+    transition: transform .35s cubic-bezier(.34,1.56,.64,1);
+  }
+  .jar-wrap.open .lid-group{
+    transform: rotate(-16deg) translate(-6px, -10px);
+  }
+
+  .seal{
+    transition: transform .3s ease, opacity .3s ease;
+    transform-origin: 105px 40px;
+  }
+  .jar-wrap.open .seal{
+    transform: scale(1.15) rotate(12deg);
+    opacity: 0;
+  }
+
+  .note-inside{
+    transition: opacity .15s ease;
+  }
+  .jar-wrap.open .note-inside.flying{
+    opacity: 0;
+  }
+
+  .counter{
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12.5px;
+    color: var(--text-dim);
+    letter-spacing: 0.3px;
+    margin: 4px 0 22px;
+    text-align: center;
+    min-height: 16px;
+  }
+  .counter strong{ color: var(--gold-soft); font-weight: 500; }
+
+  .hint{
+    font-size: 12.5px;
+    color: var(--text-dim);
+    text-align:center;
+    margin: -14px 0 20px;
+    min-height: 1em;
+  }
+
+  /* Reveal card */
+  .reveal-backdrop{
+    position: fixed;
+    inset: 0;
+    background: rgba(10,12,18,.55);
+    backdrop-filter: blur(2px);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding: 24px;
+    z-index: 20;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .25s ease;
+  }
+  .reveal-backdrop.visible{
+    opacity: 1;
+    pointer-events: all;
+  }
+
+  .reveal-card{
+    background: var(--parchment);
+    background-image: linear-gradient(160deg, var(--parchment) 0%, var(--parchment-2) 100%);
+    color: var(--text-dark);
+    max-width: 340px;
+    width: 100%;
+    padding: 34px 28px 26px;
+    border-radius: 4px;
+    position: relative;
+    box-shadow: 0 30px 60px rgba(0,0,0,.5);
+    transform: scale(.6) rotate(-8deg);
+    opacity: 0;
+    transition: transform .4s cubic-bezier(.2,1.4,.4,1), opacity .3s ease;
+  }
+  .reveal-backdrop.visible .reveal-card{
+    transform: scale(1) rotate(0deg);
+    opacity: 1;
+  }
+
+  .reveal-card::before{
+    content:'';
+    position:absolute;
+    top: -9px; left: 50%;
+    transform: translateX(-50%);
+    width: 26px; height: 18px;
+    background: var(--gold);
+    clip-path: polygon(0 0, 100% 0, 85% 100%, 15% 100%);
+  }
+
+  .reveal-eyebrow{
+    font-family:'IBM Plex Mono', monospace;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    color: var(--coral);
+    margin: 0 0 12px;
+  }
+
+  .reveal-text{
+    font-family:'Fraunces', serif;
+    font-style: italic;
+    font-weight: 500;
+    font-size: 21px;
+    line-height: 1.42;
+    margin: 0 0 22px;
+  }
+
+  .reveal-close{
+    font-family:'Work Sans', sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    background: none;
+    border: none;
+    border-bottom: 1.5px solid var(--text-dark);
+    color: var(--text-dark);
+    padding: 2px 0 3px;
+    cursor: pointer;
+    letter-spacing: 0.2px;
+  }
+  .reveal-close:hover{ opacity: .7; }
+  .reveal-close:focus-visible{ outline: 2px solid var(--coral); outline-offset: 4px; }
+
+  /* Add-wish panel */
+  .panel{
+    width: 100%;
+    max-width: 380px;
+    margin-top: 8px;
+    border-top: 1px solid rgba(169,175,192,.2);
+    padding-top: 20px;
+  }
+
+  .panel-label{
+    font-family:'IBM Plex Mono', monospace;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    color: var(--text-dim);
+    margin: 0 0 10px;
+    display:block;
+  }
+
+  .add-row{
+    display:flex;
+    gap: 8px;
+    align-items:flex-end;
+  }
+
+  textarea{
+    flex: 1;
+    resize: none;
+    background: rgba(255,255,255,.05);
+    border: 1px solid rgba(169,175,192,.3);
+    border-radius: 3px;
+    color: var(--text-light);
+    font-family:'Work Sans', sans-serif;
+    font-size: 13.5px;
+    padding: 9px 10px;
+    line-height: 1.4;
+    min-height: 40px;
+    max-height: 90px;
+  }
+  textarea::placeholder{ color: var(--text-dim); }
+  textarea:focus-visible{ outline: 2px solid var(--gold-soft); outline-offset: 2px; }
+
+  .btn{
+    font-family:'Work Sans', sans-serif;
+    font-weight: 600;
+    font-size: 13px;
+    letter-spacing: 0.2px;
+    background: var(--coral);
+    color: #fff;
+    border: none;
+    border-radius: 3px;
+    padding: 10px 14px;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: filter .15s ease;
+  }
+  .btn:hover{ filter: brightness(1.08); }
+  .btn:disabled{ opacity: .4; cursor: default; }
+  .btn:focus-visible{ outline: 2px solid var(--gold-soft); outline-offset: 2px; }
+
+  .btn-ghost{
+    background: none;
+    color: var(--text-dim);
+    border: 1px solid rgba(169,175,192,.3);
+    font-weight: 500;
+  }
+  .btn-ghost:hover{ color: var(--text-light); border-color: var(--text-dim); }
+
+  .foot-row{
+    display:flex;
+    justify-content: space-between;
+    align-items:center;
+    margin-top: 14px;
+  }
+
+  .status{
+    font-size: 11.5px;
+    color: var(--text-dim);
+    min-height: 14px;
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    *{ transition-duration: 0.001ms !important; animation-duration: 0.001ms !important; }
+  }
+</style>
+</head>
+<body>
+
+<div class="stage">
+  <div class="bg"></div>
+  <div class="stars"></div>
+
+  <header>
+    <h1>Il barattolo dei desideri di Manuelo</h1>
+    <p class="subtitle">Un click, un bigliettino a caso</p>
+    <p class="subtitle">SUMMER 2026</p>
+  </header>
+
+  <div class="jar-wrap" id="jarWrap" tabindex="0" role="button" aria-label="Apri il barattolo e pesca un desiderio">
+    <img src="jarstarmanuelo.png" class="jar-image" alt="Barattolo dei desideri">
+  </div>
+
+  <p class="counter" id="counter">— caricamento del barattolo —</p>
+  <p class="hint" id="hint"></p>
+
+  <section class="panel">
+    <span class="panel-label">Aggiungi un desiderio al barattolo</span>
+    <div class="add-row">
+      <textarea id="newWish" placeholder="Scrivi qui il tuo bigliettino…" maxlength="140"></textarea>
+      <button class="btn" id="addBtn">Aggiungi</button>
+    </div>
+    <div class="foot-row">
+      <span class="status" id="status"></span>
+      <button class="btn btn-ghost" id="resetBtn">Ricomincia da capo</button>
+    </div>
+  </section>
+</div>
+
+<div class="reveal-backdrop" id="revealBackdrop">
+  <div class="reveal-card">
+    <p class="reveal-eyebrow">Il tuo desiderio</p>
+    <p class="reveal-text" id="revealText">—</p>
+    <button class="reveal-close" id="closeBtn">Richiudi il barattolo</button>
+  </div>
+</div>
+
+<script>
+(function(){
+  const DEFAULT_WISHES = [
+    "Che il prossimo posto in cui vivrai ti sorprenda in modo bello.",
+    "Assaporare una spina a trviend o meglio ancora a Termoli",
+    "Fare serata al Cucurella Beach Club di Termoli",
+    "Passeggiare sotto le stelle",
+    "Fare Ski Surf nel mare Adriatico altezza Termoli",
+    "Entrare in punta di piedi nella vita degli altri",
+    "Parlare a vanvera sotto le stelle",
+    "Mangiare una pizza da Attilio o meglio sarebbe lo Smilz ma chissà se sarà mai possibilie non possiamo saperlo",
+    "Organizzarsi logisticamente in base alle proprie schedules lavorative",
+    "La Scalinata dei Sapori",
+    "Spassarsela senza di me",
+    "3 gelatini al giorno",
+    "Visitare il centro storico di Trivento",
+    "Andare all'Acqualand del Vasto",
+    "Fare discorsi non a Linenina"
+  ];
+
+  const jarWrap = document.getElementById('jarWrap');
+  const counterEl = document.getElementById('counter');
+  const hintEl = document.getElementById('hint');
+  const revealBackdrop = document.getElementById('revealBackdrop');
+  const revealText = document.getElementById('revealText');
+  const closeBtn = document.getElementById('closeBtn');
+  const newWishInput = document.getElementById('newWish');
+  const addBtn = document.getElementById('addBtn');
+  const resetBtn = document.getElementById('resetBtn');
+  const statusEl = document.getElementById('status');
+
+  let wishes = [];   // full list of wish strings
+  let pool = [];      // indices not yet drawn in this cycle
+  let ready = false;
+
+  function shuffle(arr){
+    const a = arr.slice();
+    for(let i = a.length - 1; i > 0; i--){
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  function setStatus(msg, ms){
+    statusEl.textContent = msg || '';
+    if(ms){
+      setTimeout(() => { if(statusEl.textContent === msg) statusEl.textContent = ''; }, ms);
+    }
+  }
+
+  function updateCounter(){
+    if(!ready){ counterEl.textContent = '— caricamento del barattolo —'; return; }
+    counterEl.innerHTML = '<strong>' + pool.length + '</strong> desideri ancora chiusi su ' + wishes.length;
+  }
+
+  async function loadState(){
+    try{
+      const w = await window.storage.get('wishjar:wishes');
+      wishes = w && w.value ? JSON.parse(w.value) : DEFAULT_WISHES.slice();
+    }catch(e){
+      wishes = DEFAULT_WISHES.slice();
+    }
+    try{
+      const p = await window.storage.get('wishjar:pool');
+      pool = p && p.value ? JSON.parse(p.value) : shuffle(wishes.map((_, i) => i));
+      // guard against stale pool referencing out-of-range indices
+      pool = pool.filter(i => i >= 0 && i < wishes.length);
+      if(pool.length === 0 && wishes.length > 0) pool = shuffle(wishes.map((_, i) => i));
+    }catch(e){
+      pool = shuffle(wishes.map((_, i) => i));
+    }
+    ready = true;
+    updateCounter();
+  }
+
+  async function saveWishes(){
+    try{ await window.storage.set('wishjar:wishes', JSON.stringify(wishes)); }
+    catch(e){ setStatus('Non sono riuscita a salvare, ma puoi continuare.', 3000); }
+  }
+
+  async function savePool(){
+    try{ await window.storage.set('wishjar:pool', JSON.stringify(pool)); }
+    catch(e){ /* non-critical */ }
+  }
+
+  function drawWish(){
+    if(!ready || jarWrap.classList.contains('disabled')) return;
+
+    if(pool.length === 0){
+      pool = shuffle(wishes.map((_, i) => i));
+      hintEl.textContent = 'Il barattolo si è rimescolato.';
+      setTimeout(() => { hintEl.textContent = ''; }, 2200);
+    }
+
+    const idx = pool.pop();
+    savePool();
+    updateCounter();
+
+    const text = wishes[idx];
+
+    jarWrap.classList.add('open', 'disabled');
+
+    setTimeout(() => {
+      revealText.textContent = text;
+      revealBackdrop.classList.add('visible');
+    }, 260);
+  }
+
+  function closeReveal(){
+    revealBackdrop.classList.remove('visible');
+    jarWrap.classList.remove('open');
+    setTimeout(() => {
+      jarWrap.classList.remove('disabled');
+      jarWrap.focus();
+    }, 200);
+  }
+
+  jarWrap.addEventListener('click', drawWish);
+  jarWrap.addEventListener('keydown', (e) => {
+    if(e.key === 'Enter' || e.key === ' '){
+      e.preventDefault();
+      drawWish();
+    }
+  });
+
+  closeBtn.addEventListener('click', closeReveal);
+  revealBackdrop.addEventListener('click', (e) => {
+    if(e.target === revealBackdrop) closeReveal();
+  });
+
+  addBtn.addEventListener('click', async () => {
+    const val = newWishInput.value.trim();
+    if(!val) return;
+    wishes.push(val);
+    pool.push(wishes.length - 1);
+    newWishInput.value = '';
+    updateCounter();
+    setStatus('Aggiunto al barattolo.', 2000);
+    await saveWishes();
+    await savePool();
+  });
+
+  newWishInput.addEventListener('keydown', (e) => {
+    if(e.key === 'Enter' && !e.shiftKey){
+      e.preventDefault();
+      addBtn.click();
+    }
+  });
+
+  resetBtn.addEventListener('click', async () => {
+    wishes = DEFAULT_WISHES.slice();
+    pool = shuffle(wishes.map((_, i) => i));
+    updateCounter();
+    setStatus('Barattolo ripristinato.', 2000);
+    await saveWishes();
+    await savePool();
+  });
+
+  loadState();
+})();
+</script>
+
+</body>
+</html>
